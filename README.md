@@ -87,13 +87,35 @@ Paste nur im Heizerbereich auftragen, damit keine Wärme zu den Sensoren wandert
 | Gehäuse | SOT-23 mit 6 Pins (DBV): Pin 1 1A (Eingang Oszillator), 2 GND, 3 2A (Eingang Puffer), 4 2Y (Ausgang Puffer), 5 VCC, 6 1Y (Ausgang Oszillator) |
 | Schwellen bei 3 V | VT+ 1,3 bis 2,2 V, VT− 0,6 bis 1,3 V (Datenblatt, großer Streubereich, jeder Kanal wird kalibriert) |
 | Frequenz | unter 20 MHz (Grenze des Projekts) |
-| NTC | 10 kΩ, Typ und Gehäuse (SMD 0603 oder Glasperle) noch offen |
+| NTC | TDK B57541G1103F000, 10 kΩ, Glasperle (siehe Stückliste) |
 | Kanäle | 6, je ein Chip pro Sensor |
-| Widerstände und Kondensatoren | Bauform 0805 |
+| Widerstände und Kondensatoren | Bauform 1206 |
 
 **Kalibrierung:** Die Zuordnung von Frequenz zu Temperatur wird bei bekannten Temperaturen gemessen und danach im FPGA per Software angewendet.
 
 **Offen:** NTC-Typ, Konstante k der Frequenzformel (aus dem Datenblatt oder durch Messung), Wert des Kondensators, ob ein Filterkondensator nötig ist.
+
+## Stückliste und Anschlusskabel
+
+Die Stückliste mit Links liegt in [`hardware/Stueckliste_BOM.xlsx`](hardware/Stueckliste_BOM.xlsx).
+
+| Bauteil | Link |
+|---|---|
+| Heizelement RHORHT Heizpatrone 24 V 40 W, Ø 6 x 20 mm (an 12 V ca. 10 W) | [Amazon](https://www.amazon.de/dp/B0HKHTTMBR) |
+| NTC Eaton NRMR104F3950B1F (10 kΩ, B = 3950 K) | [DigiKey](https://www.digikey.de/de/products/result?keywords=NRMR104F3950B1F) |
+| Heizer-Thermistor DollaTek HT-NTC100K (100 kΩ, 2 m Kabel, misst die Temperatur am Heizer) | [Amazon](https://www.amazon.de/dp/B081JN6Q63) |
+| Pfostenstecker Molex 0702461201 (12 Pins) | [DigiKey](https://www.digikey.de/de/products/detail/molex/0702461201/760167) |
+| MOSFET AOS AO3400A (SOT-23-3, Heizerschalter) | [DigiKey](https://www.digikey.de/de/products/detail/alpha-omega-semiconductor-inc/AO3400A/1855772) |
+| Schmitt-Trigger TI SN74LVC2G14DBVRG4 (SOT-23-6) | [DigiKey](https://www.digikey.de/de/products/detail/texas-instruments/SN74LVC2G14DBVRG4/1592273) |
+| Umgebungstemperatur-Sensor TI TMP1075DGKR (VSSOP-8, 1 Stück, I²C) | [DigiKey](https://www.digikey.de/de/products/detail/texas-instruments/TMP1075DGKR/10816963) |
+| Flachbandkabel DMiotech 12-polig, 30 cm | [Amazon](https://www.amazon.de/dp/B0D5RDQ2MY) |
+| Pmod-Stiftleiste Würth 61301221121 (2x6, 12 Pins, gerade) | [DigiKey](https://www.digikey.de/de/products/detail/w-rth-elektronik/61301221121/4846846) |
+
+**Heizelement:** Statt Heizwiderständen kommt eine Heizpatrone (RHORHT, Edelstahl) in den Aluminiumblock. Spannung, Leistung und Maße sind noch zu prüfen. Geschaltet wird sie über den MOSFET AO3400A.
+
+**Anschluss Messplatine zu Scheibe:** Ein Pfostenstecker (IDC-Box-Header) mit 2x6 Pins (12 Pins), Raster 2,54 mm, auf der Messplatine und ein 12-adriges Flachbandkabel mit IDC-Buchse. Das offene Kabelende wird in Löcher am Scheibenrand gelötet. Ein Stecker zwischen den Scheiben ginge nicht, weil die Scheiben ohne Abstand aufeinander gedrückt werden. Gewählter Stecker: Molex 0702461201 (2x6, 2,54 mm, gerade, mit Schutzkragen und Kodierschlitz). Mit 12 Adern bleibt Platz für mehrere Signale je Kabel (Außenscheibe braucht 3,3 V, GND, SDA, SCL und 2 für den NTC). Eine 12-polige Version von Würth gibt es nicht, deshalb Molex. Gewähltes Kabel: DMiotech 12-poliges Flachbandkabel, 30 cm, Buchse an beiden Enden (siehe Tabelle). Für die Scheibe mit eigenem Pfostenstecker bleiben beide Buchsen am Kabel (je ein Pfostenstecker auf Messplatine und Scheibe, also 2 Stück). Die Ader mit dem Farbstreifen ist Pin 1. Nicht passend ist 2BHR-10-HUA (2,00 mm Raster, abgewinkelt).
+
+**Kondensatoren:** Bauform 1206, je Kanal 100 nF und 1 µF am VCC-Pin sowie ein Kondensator am Eingang des Oszillators (1 nF als erste Annahme, wird gemessen).
 
 ## Gruppe
 
@@ -107,7 +129,7 @@ Paste nur im Heizerbereich auftragen, damit keine Wärme zu den Sensoren wandert
 |---|---|
 | `docs/` | Lastenheft, Zusammenfassungen, Präsentationen (am besten als PDF), Skizzen in `docs/abbildungen/`, Datenblätter in `docs/datasheets/` |
 | `3D/` | 3D .STL / .STEP Datei |
-| `hardware/` | Schaltpläne, PCB-Exporte (PDF, Gerber), Stückliste |
+| `hardware/` | Schaltpläne, PCB-Exporte (PDF, Gerber), Stückliste (`Stueckliste_BOM.xlsx`) |
 | `measurements/` | Messdaten, Fotos, Diagramme |
 | `research/` | Notizen zu Sensoren, Heizer und thermischen Durchflussmessern in der Industrie |
 
