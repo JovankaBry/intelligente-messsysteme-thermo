@@ -7,30 +7,22 @@ Wir entwickeln das **thermische Messmodul** für eine modulare Sensorplattform: 
 ## Projektidee
 
 - **Ziel:** Den Durchfluss in einer dünnen Glaskapillare messen, auch ohne Luftblasen im Wasser.
-- **Prinzip:** Ein Heizer erwärmt das Wasser leicht (ca. 1 K). Ein Temperatursensor vor und einer nach dem Heizer messen die Temperatur außen am Rohr. Aus der Temperaturdifferenz folgt der Durchfluss, abgeglichen mit einer Waage.
-- **Aufbau:** Ein Stapel runder Leiterplatten-Scheiben auf dem Rohr. Die Sensoren sitzen außen auf den Endscheiben, in der Mitte sitzt der Heizer (Widerstandsdraht).
-- **Sensoren:** NTC-Thermistoren in einem Schmitt-Trigger-Oszillator (**SN74LVC2G14**). Die Frequenz des Rechtecksignals folgt der Temperatur, das FPGA zählt sie. Keine digitalen I²C-Temperatursensoren und kein ADC. Eine IMU ist nicht nötig, weil Erschütterungen die Temperaturmessung nicht beeinflussen.
+- **Prinzip:** Ein Heizer erwärmt das Wasser leicht (ca. 1 K). Mehrere NTC-Temperatursensoren vor und nach dem Heizer messen die Temperatur außen am Rohr, ein weiterer sitzt am Heizer. Aus der Temperaturdifferenz folgt der Durchfluss, abgeglichen mit einer Waage.
+- **Aufbau:** Ein Stapel runder Leiterplatten-Scheiben auf dem Rohr. Die Sensoren sitzen außen am Rohr, in der Mitte sitzt der Heizer (Heizpatrone im Aluminiumblock, 12 V).
+- **Sensoren:** NTC-Thermistoren in einem Schmitt-Trigger-Oszillator (**SN74LVC2G14**). Die Frequenz des Rechtecksignals folgt der Temperatur, das FPGA zählt sie. Kein ADC. Nur die Umgebungstemperatur misst ein digitaler I²C-Sensor (TMP1075). Eine IMU ist nicht nötig, weil Erschütterungen die Temperaturmessung nicht beeinflussen.
 - **Stand:** Entwurf. Viele Punkte sind noch offen, siehe Lastenheft.
 
 ## Skizzen
 
-Alle Skizzen sind Entwürfe und nicht maßstäblich. Details sind noch offen.
+Die Abbildungen sind nicht maßstäblich.
 
-**Gesamtaufbau:** Scheibenstapel auf dem Glasrohr, Flachbandleitungen zur Messplatine, PMOD zum FPGA.
+**Messplatine (aktueller Stand):** 3D-Ansicht aus Fusion. Links die Schraubklemme J1 für den 12-V-Heizer, in der Mitte der Pmod JP1 zum FPGA, rechts der Pfostenstecker J3 zu den Scheiben, dazu 5 Schmitt-Trigger (U1 bis U5) und der MOSFET Q2.
 
-![Gesamtaufbau](docs/abbildungen/gesamtaufbau.png)
+![Messplatine](docs/abbildungen/messplatine.png)
 
-**Scheiben im Baukastenprinzip:** Die Scheibentypen der Plattform nach der Tafelskizze.
+**Scheibenstapel (aktueller Stand):** Alle Scheiben sind 1,6 mm dick. Der Stapel hat 4 Einheiten mit je einem NTC, nur Einheit 1 hat den Heizer (5 Aluminium-Platten). Am Ende folgen der Umgebungs-Ring und ein Verbreiterungs-Ring, insgesamt 43 Scheiben (ca. 68,8 mm). Die M3-Schrauben gehen durch die Laschen der Ringe.
 
-![Scheibentypen](docs/abbildungen/scheibentypen.png)
-
-**Temp- und Heizer-Scheibe:** Unsere Scheiben für das thermische Modul.
-
-![Temp- und Heizer-Scheibe](docs/abbildungen/temp-und-heizer-scheibe.png)
-
-**Sensoranordnung:** Scheibenblöcke mit Lücken am Rohr.
-
-![Sensoranordnung](docs/abbildungen/sensoranordnung-option-a.png)
+![Scheibenstapel](docs/abbildungen/scheibenstapel.png)
 
 ## Heizer
 
@@ -47,31 +39,26 @@ Alle Skizzen sind Entwürfe und nicht maßstäblich. Details sind noch offen.
 - Schneller Fluss: Das Wasser fließt schnell vorbei und die Wärme verteilt sich auf mehr Wasser, die Differenz ist klein (ca. 1 K bei 200 ml/h).
 - Ohne Durchfluss bleibt die Wärme am Heizer und breitet sich in beide Richtungen aus.
 
-**Ausführung:** Lackierter Widerstandsdraht, eng auf die Glaskapillare gewickelt. Eine Via scheidet aus, weil Kupfer zu wenig Widerstand hat.
+**Ausführung:** Heizpatrone RHORHT (24 V, 40 W, Ø 6 x 20 mm, Edelstahl) in einem Aluminiumblock am Rohr. Die Patrone läuft mit 12 V. Die 3,3 V vom Pmod versorgen nur die Logik.
 
 | Größe | Wert |
 |---|---|
-| Versorgung | 3,3 V |
-| Ziel-Leistung | 0,25 W |
-| Widerstand | ca. 44 Ω (P = U² / R), Strom ca. 76 mA |
-| Draht | lackiert, z. B. Konstantan oder Nichrom 0,05 mm; Länge aus Ω/m des Datenblatts berechnen, etwas länger schneiden und mit dem Multimeter kürzen |
-| Schalten | über MOSFET, nicht direkt vom Pin |
+| Versorgung Heizer | 12 V, 2 A Netzteil über die Schraubklemme J1 |
+| Leistung bei 12 V | ca. 14,4 Ω, ca. 0,83 A, ca. 10 W (eigene Rechnung aus 24 V und 40 W) |
+| Ziel-Leistung | ca. 0,25 W, also ca. 40-mal weniger. Tastverhältnis (PWM) ca. 2,5 % (eigene Schätzung) |
+| Schalten | Low-Side-MOSFET AO3400A (Q2). HEATER_EN vom Pmod über 100 Ω ans Gate, 10 kΩ Pull-down |
+| Sicherung | keine (Entscheidung der Gruppe) |
+| Heizer-Temperatur | DollaTek NTC 100 kΩ (Kanal OUT5) |
 
-**Einbau:**
-1. Dünne Schicht nicht leitende Wärmeleitpaste (Silikon oder Keramik, kein Metall) auf das Glas.
-2. Draht eng hineinwickeln.
-3. Dünne Schicht Paste über die Wicklung.
-4. Drahtenden mit 2-Komponenten-Epoxid oder Kaptonband fixieren. Die Paste hält den Draht nicht.
+**Einbau:** Die Patrone sitzt mit einer dünnen Schicht nicht leitender Wärmeleitpaste (Silikon oder Keramik, kein Metall) im Aluminiumblock. Paste nur im Heizerbereich auftragen, damit keine Wärme zu den Sensoren wandert. Kein Heißkleber, er wird bei ca. 100 °C weich.
 
-Paste nur im Heizerbereich auftragen, damit keine Wärme zu den Sensoren wandert. Kein Heißkleber, er wird bei ca. 100 °C weich.
+**Wichtig:** Den Heizer nie ohne Durchfluss oder bei trockenem Rohr einschalten, sonst wird er zu heiß. Die Patrone leistet ca. 40-mal mehr als nötig, deshalb nur mit kleinem Tastverhältnis betreiben.
 
-**Wichtig:** Den Heizer nie ohne Durchfluss oder bei trockenem Rohr einschalten, sonst wird er zu heiß.
-
-**Offen:** Kann die 3,3-V-Versorgung dauerhaft ca. 80 mA für den Heizer liefern?
+**Offen:** Wer erzeugt das PWM-Signal? Das FPGA (ZCU104) kann PWM in der Logik oder über EMIO liefern, der Dozent muss es auf einen Pmod-Pin (HEATER_EN, Pin 10) legen. Außerdem: Maße des Aluminiumblocks und Bohrung für die Heizer-NTC-Sonde.
 
 ## Temperaturmessung: NTC und Schmitt-Trigger
 
-**Prinzip:** Ein NTC-Thermistor (sein Widerstand sinkt mit steigender Temperatur) bestimmt als Widerstand die Frequenz eines Schmitt-Trigger-Oszillators. Die Temperatur steckt damit in der Frequenz des Rechtecksignals. Das FPGA zählt die Flanken über den PMOD-Anschluss. Dafür braucht es weder einen ADC noch I²C-Temperatursensoren.
+**Prinzip:** Ein NTC-Thermistor (sein Widerstand sinkt mit steigender Temperatur) bestimmt als Widerstand die Frequenz eines Schmitt-Trigger-Oszillators. Die Temperatur steckt damit in der Frequenz des Rechtecksignals. Das FPGA zählt die Flanken über den PMOD-Anschluss. Dafür braucht es keinen ADC. Nur die Umgebungstemperatur kommt von einem digitalen I²C-Sensor (TMP1075).
 
 **Funktionsweise:**
 - Der Ausgang Y des Inverters geht über den Widerstand (später der NTC) zurück auf den Eingang A. Ein Kondensator liegt zwischen A und GND.
@@ -83,39 +70,52 @@ Paste nur im Heizerbereich auftragen, damit keine Wärme zu den Sensoren wandert
 |---|---|
 | Bauteil | SN74LVC2G14 (Texas Instruments), doppelter Schmitt-Trigger-Inverter (Oszillator und Puffer in einem Gehäuse) |
 | Datenblatt | [`docs/datasheets/SN74LVC2G14_Doppel-Schmitt-Trigger_Datenblatt.pdf`](docs/datasheets/SN74LVC2G14_Doppel-Schmitt-Trigger_Datenblatt.pdf) |
-| Versorgung | 3,3 V, dazu 100 nF und 1 µF parallel direkt am VCC-Pin |
+| Versorgung | 3,3 V vom Pmod, dazu 100 nF und 1 µF parallel direkt am VCC-Pin |
 | Gehäuse | SOT-23 mit 6 Pins (DBV): Pin 1 1A (Eingang Oszillator), 2 GND, 3 2A (Eingang Puffer), 4 2Y (Ausgang Puffer), 5 VCC, 6 1Y (Ausgang Oszillator) |
 | Schwellen bei 3 V | VT+ 1,3 bis 2,2 V, VT− 0,6 bis 1,3 V (Datenblatt, großer Streubereich, jeder Kanal wird kalibriert) |
 | Frequenz | unter 20 MHz (Grenze des Projekts) |
-| NTC | TDK B57541G1103F000, 10 kΩ, Glasperle (siehe Stückliste) |
-| Kanäle | 6, je ein Chip pro Sensor |
+| Rohr-NTC | Eaton NRMR104F3950B1F, 10 kΩ bei 25 °C, B = 3950 K, Epoxidperle, am Rohr aufgeklebt (Kanäle OUT1 bis OUT4) |
+| Heizer-NTC | DollaTek HT-NTC100K, 100 kΩ, Edelstahlsonde mit 2 m Kabel (Kanal OUT5, mit 150 pF). Das Kabel sollte auf ca. 20 bis 30 cm gekürzt werden, weil seine Kapazität zur Zeitkonstante zählt. |
+| Kanäle | 5 (U1 bis U5), je ein Chip pro NTC |
+| Kondensator Oszillator | 1 nF und 150 pF, Typ C0G (X7R driftet zu stark mit der Temperatur) |
+| Umgebung | TMP1075 (I²C, Adresse 0x48) auf der Scheibe, Pull-ups 4,7 kΩ auf der Messplatine |
 | Widerstände und Kondensatoren | Bauform 1206 |
 
 **Kalibrierung:** Die Zuordnung von Frequenz zu Temperatur wird bei bekannten Temperaturen gemessen und danach im FPGA per Software angewendet.
 
-**Offen:** NTC-Typ, Konstante k der Frequenzformel (aus dem Datenblatt oder durch Messung), Wert des Kondensators, ob ein Filterkondensator nötig ist.
+**Offen:** Konstante k der Frequenzformel (Datenblatt oder Messung), ob ein Filterkondensator nötig ist.
 
-## Stückliste und Anschlusskabel
+## Anschluss Messplatine und Scheiben
 
-Die Stückliste mit Links liegt in [`hardware/Stueckliste_BOM.xlsx`](hardware/Stueckliste_BOM.xlsx).
+Die Stückliste liegt in `hardware/Stueckliste_BOM.xlsx`.
 
-| Bauteil | Link |
-|---|---|
-| Heizelement RHORHT Heizpatrone 24 V 40 W, Ø 6 x 20 mm (an 12 V ca. 10 W) | [Amazon](https://www.amazon.de/dp/B0HKHTTMBR) |
-| NTC Eaton NRMR104F3950B1F (10 kΩ, B = 3950 K) | [DigiKey](https://www.digikey.de/de/products/result?keywords=NRMR104F3950B1F) |
-| Heizer-Thermistor DollaTek HT-NTC100K (100 kΩ, 2 m Kabel, misst die Temperatur am Heizer) | [Amazon](https://www.amazon.de/dp/B081JN6Q63) |
-| Pfostenstecker Molex 0702461201 (12 Pins) | [DigiKey](https://www.digikey.de/de/products/detail/molex/0702461201/760167) |
-| MOSFET AOS AO3400A (SOT-23-3, Heizerschalter) | [DigiKey](https://www.digikey.de/de/products/detail/alpha-omega-semiconductor-inc/AO3400A/1855772) |
-| Schmitt-Trigger TI SN74LVC2G14DBVRG4 (SOT-23-6) | [DigiKey](https://www.digikey.de/de/products/detail/texas-instruments/SN74LVC2G14DBVRG4/1592273) |
-| Umgebungstemperatur-Sensor TI TMP1075DGKR (VSSOP-8, 1 Stück, I²C) | [DigiKey](https://www.digikey.de/de/products/detail/texas-instruments/TMP1075DGKR/10816963) |
-| Flachbandkabel DMiotech 12-polig, 30 cm | [Amazon](https://www.amazon.de/dp/B0D5RDQ2MY) |
-| Pmod-Stiftleiste Würth 61301221121 (2x6, 12 Pins, gerade) | [DigiKey](https://www.digikey.de/de/products/detail/w-rth-elektronik/61301221121/4846846) |
+**Kabel:** Ein 12-adriges Flachbandkabel (30 cm, Raster 2,54 mm) mit Buchse an beiden Enden verbindet Messplatine und Scheibe. Auf beiden Platinen sitzt ein Pfostenstecker (Box Header, 2x6, gerade) Molex 0702461201. Die Ader mit dem Farbstreifen ist Pin 1. Ein Stecker zwischen den Scheiben ginge nicht, weil die Scheiben ohne Abstand aufeinander gedrückt werden, deshalb sitzt der Stecker auf der Scheibenverlängerung.
 
-**Heizelement:** Statt Heizwiderständen kommt eine Heizpatrone (RHORHT, Edelstahl) in den Aluminiumblock. Spannung, Leistung und Maße sind noch zu prüfen. Geschaltet wird sie über den MOSFET AO3400A.
+**Pfostenstecker J3 (Messplatine und Scheibe):**
 
-**Anschluss Messplatine zu Scheibe:** Ein Pfostenstecker (IDC-Box-Header) mit 2x6 Pins (12 Pins), Raster 2,54 mm, auf der Messplatine und ein 12-adriges Flachbandkabel mit IDC-Buchse. Das offene Kabelende wird in Löcher am Scheibenrand gelötet. Ein Stecker zwischen den Scheiben ginge nicht, weil die Scheiben ohne Abstand aufeinander gedrückt werden. Gewählter Stecker: Molex 0702461201 (2x6, 2,54 mm, gerade, mit Schutzkragen und Kodierschlitz). Mit 12 Adern bleibt Platz für mehrere Signale je Kabel (Außenscheibe braucht 3,3 V, GND, SDA, SCL und 2 für den NTC). Eine 12-polige Version von Würth gibt es nicht, deshalb Molex. Gewähltes Kabel: DMiotech 12-poliges Flachbandkabel, 30 cm, Buchse an beiden Enden (siehe Tabelle). Für die Scheibe mit eigenem Pfostenstecker bleiben beide Buchsen am Kabel (je ein Pfostenstecker auf Messplatine und Scheibe, also 2 Stück). Die Ader mit dem Farbstreifen ist Pin 1. Nicht passend ist 2BHR-10-HUA (2,00 mm Raster, abgewinkelt).
+| Pin | Signal | Pin | Signal |
+|---|---|---|---|
+| 1 | NTC1_B | 2 | NTC1_A |
+| 3 | NTC2_B | 4 | NTC2_A |
+| 5 | NTC3_B | 6 | NTC3_A |
+| 7 | NTC4_B | 8 | NTC4_A |
+| 9 | +3,3 V | 10 | GND |
+| 11 | SCL | 12 | SDA |
 
-**Kondensatoren:** Bauform 1206, je Kanal 100 nF und 1 µF am VCC-Pin sowie ein Kondensator am Eingang des Oszillators (1 nF als erste Annahme, wird gemessen).
+**Pmod JP1 (Messplatine zum FPGA, Nummerierung des Schaltplans, Entwurf):**
+
+| Pin | Signal | Pin | Signal |
+|---|---|---|---|
+| 1 | OUT1 | 7 | OUT2 |
+| 2 | SCL | 8 | OUT3 |
+| 3 | SDA | 9 | OUT4 |
+| 4 | OUT5 (Heizer-NTC) | 10 | HEATER_EN |
+| 5 | GND | 11 | GND |
+| 6 | +3,3 V | 12 | +3,3 V |
+
+**Schraubklemme J1 (Heizer, 12 V):** 1 GND, 2 und 3 +12 V, 4 geschalteter Heizeranschluss (Drain von Q2), 5 und 6 Anschluss des Heizer-NTC.
+
+**Kondensatoren:** Bauform 1206, je Kanal 100 nF und 1 µF (X7R) am VCC-Pin sowie ein C0G-Kondensator am Eingang des Oszillators (1 nF für die Rohr-NTC, 150 pF für den Heizer-NTC).
 
 ## Gruppe
 
